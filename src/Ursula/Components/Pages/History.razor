@@ -1,0 +1,55 @@
+@page "/history"
+@rendermode InteractiveServer
+@inject TranscriptStore Store
+@inject IJSRuntime JS
+
+<PageTitle>Ursula - Session History</PageTitle>
+
+<div class="history-page">
+    <h1>Session Transcript</h1>
+
+    @if (Store.Entries.Count == 0)
+    {
+        <div class="empty-state">
+            <p>No transcripts yet. Go to <a href="/">Dictate</a> to start recording.</p>
+        </div>
+    }
+    else
+    {
+        <div class="history-controls">
+            <button class="btn btn-primary" @onclick="CopyFullTranscript">Copy Full Transcript</button>
+            <button class="btn btn-danger" @onclick="ClearAll">Clear All</button>
+        </div>
+
+        <div class="full-transcript">
+            @foreach (var entry in Store.Entries)
+            {
+                <div class="history-entry">
+                    <div class="entry-meta">
+                        <time>@entry.CreatedAt.ToLocalTime().ToString("h:mm:ss tt")</time>
+                        <span class="entry-duration">@entry.AudioDuration.TotalSeconds.ToString("F0")s</span>
+                    </div>
+                    <p>@entry.Text</p>
+                </div>
+            }
+        </div>
+
+        <div class="history-stats">
+            <p>
+                <strong>@Store.Entries.Count</strong> segment(s) &mdash;
+                <strong>@Store.Entries.Sum(e => e.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length)</strong> words &mdash;
+                <strong>@TimeSpan.FromSeconds(Store.Entries.Sum(e => e.AudioDuration.TotalSeconds)).ToString(@"mm\:ss")</strong> audio
+            </p>
+        </div>
+    }
+</div>
+
+@code {
+    private async Task CopyFullTranscript()
+    {
+        var text = Store.GetFullTranscript();
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+    }
+
+    private void ClearAll() => Store.Clear();
+}

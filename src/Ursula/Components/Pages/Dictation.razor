@@ -1,0 +1,192 @@
+@page "/"
+@rendermode InteractiveServer
+@inject TranscriptionService Transcription
+@inject TranscriptStore Store
+@inject IJSRuntime JS
+@inject ILogger<Dictation> Logger
+
+<PageTitle>Ursula - Dictate</PageTitle>
+
+<div class="dictation-page">
+    <section class="recorder-section">
+        @if (!_isSupported)
+        {
+            <div class="alert alert-warning">
+                Audio recording is not supported in this browser. Please use Safari on your iPhone or a modern desktop browser.
+            </div>
+        }
+        else
+        {
+            <button class="record-button @(_isRecording ? "recording" : "")"
+                    @onclick="ToggleRecording"
+                    disabled="@_isProcessing">
+                @if (_isProcessing)
+                {
+                    <span class="record-icon processing"></span>
+                    <span>Transcribing...</span>
+                }
+                else if (_isRecording)
+                {
+                    <span class="record-icon active"></span>
+                    <span>Tap to Stop</span>
+                }
+                else
+                {
+                    <span class="record-icon"></span>
+                    <span>Tap to Dictate</span>
+                }
+            </button>
+
+            @if (_isRecording)
+            {
+                <p class="recording-hint">Speak clearly into your device microphone</p>
+            }
+        }
+
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <div class="alert alert-error">@_errorMessage</div>
+        }
+    </section>
+
+    <section class="transcript-section">
+        @if (Store.Entries.Count > 0)
+        {
+            <div class="transcript-controls">
+                <h2>Current Session</h2>
+                <div class="button-group">
+                    <button class="btn btn-secondary" @onclick="CopyAll">Copy All</button>
+                    <button class="btn btn-danger" @onclick="ClearAll">Clear</button>
+                </div>
+            </div>
+
+            <div class="transcript-entries">
+                @foreach (var entry in Store.Entries.AsEnumerable().Reverse())
+                {
+                    <div class="transcript-entry">
+                        <div class="entry-meta">
+                            <time>@entry.CreatedAt.ToLocalTime().ToString("h:mm tt")</time>
+                            <span class="entry-duration">@entry.AudioDuration.TotalSeconds.ToString("F0")s audio</span>
+                        </div>
+                        <p class="entry-text">@entry.Text</p>
+                        <div class="entry-actions">
+                            <button class="btn btn-sm" @onclick="() => CopyEntry(entry)">Copy</button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => RemoveEntry(entry.Id)">Remove</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else if (!_isRecording && !_isProcessing)
+        {
+            <div class="empty-state">
+                <p>Tap the button above to begin dictating.</p>
+                <p class="hint">Ursula uses OpenAI Whisper optimized for medical terminology for precise transcription.</p>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private bool _isSupported = true;
+    private bool _isRecording;
+    private bool _isProcessing;
+    private string? _errorMessage;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _isSupported = await JS.InvokeAsync<bool>("UrsulaAudio.isSupported");
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleRecording()
+    {
+        if (_isRecording)
+            await StopRecording();
+        else
+            await StartRecording();
+    }
+
+    private async Task StartRecording()
+    {
+        _errorMessage = null;
+        var started = await JS.InvokeAsync<bool>("UrsulaAudio.start");
+        if (started)
+        {
+            _isRecording = true;
+        }
+        else
+        {
+            _errorMessage = "Could not access the microphone. Please check your browser permissions.";
+        }
+    }
+
+    private async Task StopRecording()
+    {
+        _isRecording = false;
+        _isProcessing = true;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await JS.InvokeAsync<AudioResult?>("UrsulaAudio.stop");
+            if (result is null || string.IsNullOrEmpty(result.Base64))
+            {
+                _errorMessage = "No audio data captured. Please try again.";
+                return;
+            }
+
+            var audioBytes = Convert.FromBase64String(result.Base64);
+            var fileName = $"recording.{result.Extension}";
+
+            // Pass the existing transcript as additional context so Whisper can
+            // maintain consistency across segments (e.g., patient names, drug names).
+            var previousContext = Store.Entries.Count > 0
+                ? Store.Entries[^1].Text
+                : null;
+
+            var transcription = await Transcription.TranscribeAsync(
+                audioBytes, fileName, previousContext);
+
+            Store.Add(transcription);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("API key"))
+        {
+            _errorMessage = "OpenAI API key is not configured. Please set Whisper:ApiKey in your server configuration.";
+            Logger.LogError(ex, "API key not configured");
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = "Transcription failed. Please try again.";
+            Logger.LogError(ex, "Transcription failed");
+        }
+        finally
+        {
+            _isProcessing = false;
+        }
+    }
+
+    private async Task CopyAll()
+    {
+        var text = Store.GetFullTranscript();
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+    }
+
+    private async Task CopyEntry(TranscriptEntry entry)
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", entry.Text);
+    }
+
+    private void RemoveEntry(Guid id) => Store.Remove(id);
+
+    private void ClearAll() => Store.Clear();
+
+    private sealed class AudioResult
+    {
+        public string Base64 { get; set; } = string.Empty;
+        public string Extension { get; set; } = "webm";
+    }
+}

@@ -1,0 +1,406 @@
+/* ========================================
+   Ursula - Medical Dictation App
+   Mobile-first CSS (iPhone Pro Max optimized)
+   ======================================== */
+
+:root {
+    --color-bg: #0f0f1a;
+    --color-surface: #1a1a2e;
+    --color-surface-2: #222240;
+    --color-primary: #4f8cff;
+    --color-primary-glow: rgba(79, 140, 255, 0.3);
+    --color-danger: #ff4f6d;
+    --color-text: #e8e8f0;
+    --color-text-muted: #8888a8;
+    --color-border: #2a2a4a;
+    --color-recording: #ff3b3b;
+    --color-recording-glow: rgba(255, 59, 59, 0.4);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+}
+
+/* ---- App Shell ---- */
+
+.app-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+}
+
+.app-header {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.app-header nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    max-width: 600px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.nav-brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+}
+
+.nav-links {
+    display: flex;
+    gap: 20px;
+}
+
+.nav-links a {
+    color: var(--color-text-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 4px 0;
+    transition: color 0.15s;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: var(--color-primary);
+}
+
+.app-main {
+    flex: 1;
+    max-width: 600px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 20px;
+}
+
+/* ---- Dictation Page ---- */
+
+.dictation-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.recorder-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 32px 0 16px;
+}
+
+/* ---- Record Button ---- */
+
+.record-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    border: 3px solid var(--color-primary);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 0 0 0 var(--color-primary-glow);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+
+.record-button:active {
+    transform: scale(0.96);
+}
+
+.record-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.record-button.recording {
+    border-color: var(--color-recording);
+    box-shadow: 0 0 40px var(--color-recording-glow);
+    animation: pulse-recording 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-recording {
+    0%, 100% { box-shadow: 0 0 20px var(--color-recording-glow); }
+    50% { box-shadow: 0 0 50px var(--color-recording-glow); }
+}
+
+.record-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    transition: all 0.2s;
+}
+
+.record-icon.active {
+    background: var(--color-recording);
+    border-radius: 6px;
+    animation: pulse-icon 1s ease-in-out infinite;
+}
+
+.record-icon.processing {
+    background: var(--color-primary);
+    animation: spin 1s linear infinite;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: var(--color-primary);
+    background: transparent;
+    width: 28px;
+    height: 28px;
+}
+
+@keyframes pulse-icon {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.recording-hint {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+/* ---- Alerts ---- */
+
+.alert {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    width: 100%;
+}
+
+.alert-warning {
+    background: rgba(255, 180, 50, 0.15);
+    color: #ffb432;
+    border: 1px solid rgba(255, 180, 50, 0.3);
+}
+
+.alert-error {
+    background: rgba(255, 79, 109, 0.15);
+    color: var(--color-danger);
+    border: 1px solid rgba(255, 79, 109, 0.3);
+}
+
+/* ---- Transcript Section ---- */
+
+.transcript-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.transcript-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.transcript-controls h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.button-group {
+    display: flex;
+    gap: 8px;
+}
+
+.transcript-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.transcript-entry {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.entry-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.entry-duration {
+    background: var(--color-surface-2);
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.entry-text {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text);
+    margin-bottom: 12px;
+}
+
+.entry-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+/* ---- Empty State ---- */
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--color-text-muted);
+}
+
+.empty-state .hint {
+    font-size: 0.85rem;
+    margin-top: 8px;
+    opacity: 0.7;
+}
+
+/* ---- Buttons ---- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+.btn-sm {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+}
+
+.btn-primary {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+}
+
+.btn-secondary {
+    background: var(--color-surface-2);
+    border-color: var(--color-border);
+}
+
+.btn-danger {
+    color: var(--color-danger);
+    border-color: rgba(255, 79, 109, 0.3);
+}
+
+.btn-danger:active {
+    background: rgba(255, 79, 109, 0.1);
+}
+
+/* ---- History Page ---- */
+
+.history-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.history-page h1 {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.history-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.full-transcript {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.history-entry {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.history-entry p {
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.history-stats {
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    padding: 16px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+/* ---- Responsive: larger screens ---- */
+
+@media (min-width: 768px) {
+    .app-main {
+        padding: 32px 20px;
+    }
+
+    .record-button {
+        width: 200px;
+        height: 200px;
+    }
+}
